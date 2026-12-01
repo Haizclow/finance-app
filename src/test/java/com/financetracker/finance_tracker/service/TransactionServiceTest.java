@@ -309,7 +309,7 @@ public class TransactionServiceTest {
         Assertions.assertEquals("Еда", capturedTransaction.getCategory().getName());
         Assertions.assertEquals(1L, capturedTransaction.getCategory().getId());
         Assertions.assertEquals("smth", capturedTransaction.getDescription());
-        Assertions.assertEquals(LocalDate.now(), capturedTransaction.getDate());
+        Assertions.assertEquals(date, capturedTransaction.getDate());
         Assertions.assertEquals(EXPENSE, capturedTransaction.getType());
 
     }
