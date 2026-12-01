@@ -10,6 +10,7 @@ import com.financetracker.finance_tracker.repository.TransactionRepository;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
@@ -262,6 +263,78 @@ public class TransactionServiceTest {
 
         Assertions.assertThrows(ResourceNotFoundException.class, () -> {
             transactionService.update(1L, request);
+        });
+
+        Mockito.verify(transactionRepository, Mockito.never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void create_shouldCreateAndSaveTransaction_whenCategoryExist() {
+        Category category = new Category();
+        TransactionRequest request = new TransactionRequest();
+        LocalDate date = LocalDate.now();
+
+        ReflectionTestUtils.setField(category,"id", 1L);
+        category.setName("Еда");
+
+        request.setAmount(BigDecimal.valueOf(1500));
+        request.setCategoryId(category.getId());
+        request.setDescription("smth");
+        request.setDate(date);
+        request.setType(EXPENSE);
+
+        Transaction savedTransaction = new Transaction();
+
+        ReflectionTestUtils.setField(savedTransaction, "id", 1L);
+        savedTransaction.setAmount(BigDecimal.valueOf(1500));
+        savedTransaction.setCategory(category);
+        savedTransaction.setDescription("smth");
+        savedTransaction.setDate(date);
+        savedTransaction.setType(EXPENSE);
+
+        ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+
+        Mockito.when(categoryRepository.findById(category.getId())).thenReturn(Optional.of(category));
+        Mockito.when(transactionRepository.save(any(Transaction.class))).thenReturn(savedTransaction);
+
+        TransactionResponse created = transactionService.create(request);
+
+        Assertions.assertEquals(1L, created.getId());
+        Assertions.assertEquals(BigDecimal.valueOf(1500), created.getAmount());
+        Assertions.assertEquals("Еда", created.getCategoryName());
+        Assertions.assertEquals(1L, created.getCategoryId());
+        Assertions.assertEquals("smth", created.getDescription());
+        Assertions.assertEquals(date, created.getDate());
+        Assertions.assertEquals(EXPENSE, created.getType());
+
+        Mockito.verify(transactionRepository).save(captor.capture());
+        Transaction capturedTransaction = captor.getValue();
+
+        Assertions.assertNull(capturedTransaction.getId());
+        Assertions.assertEquals(BigDecimal.valueOf(1500), capturedTransaction.getAmount());
+        Assertions.assertEquals("Еда", capturedTransaction.getCategory().getName());
+        Assertions.assertEquals(1L, capturedTransaction.getCategory().getId());
+        Assertions.assertEquals("smth", capturedTransaction.getDescription());
+        Assertions.assertEquals(LocalDate.now(), capturedTransaction.getDate());
+        Assertions.assertEquals(EXPENSE, capturedTransaction.getType());
+
+    }
+
+    @Test
+    void create_shouldNothingToSave_whenCategoryNotExist() {
+        TransactionRequest request = new TransactionRequest();
+        LocalDate date = LocalDate.now();
+
+        request.setAmount(BigDecimal.valueOf(1500));
+        request.setCategoryId(1L);
+        request.setDescription("smth");
+        request.setDate(date);
+        request.setType(EXPENSE);
+
+        Mockito.when(categoryRepository.findById(1L)).thenReturn(Optional.empty());
+
+        Assertions.assertThrows(ResourceNotFoundException.class, () -> {
+            transactionService.create(request);
         });
 
         Mockito.verify(transactionRepository, Mockito.never()).save(any(Transaction.class));
