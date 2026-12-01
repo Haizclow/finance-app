@@ -1,5 +1,6 @@
 package com.financetracker.finance_tracker.service;
 
+import com.financetracker.finance_tracker.dto.SummaryResponse;
 import com.financetracker.finance_tracker.dto.TransactionRequest;
 import com.financetracker.finance_tracker.dto.TransactionResponse;
 import com.financetracker.finance_tracker.entity.Category;
@@ -27,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static com.financetracker.finance_tracker.entity.TransactionType.EXPENSE;
+import static com.financetracker.finance_tracker.entity.TransactionType.INCOME;
 import static org.mockito.ArgumentMatchers.any;
 
 @ExtendWith(MockitoExtension.class)
@@ -73,14 +75,6 @@ public class TransactionServiceTest {
         Assertions.assertThrows(ResourceNotFoundException.class, () -> {
             transactionService.getById(1L);
         });
-    }
-
-    @Test
-    void getSummary_shouldReturnZero_WhenSetAmountByTypeIsNull() {
-
-        Mockito.when(transactionRepository.sumAmountByType(EXPENSE)).thenReturn(null);
-
-        Assertions.assertEquals(BigDecimal.ZERO, transactionService.getSummary(EXPENSE));
     }
 
     @Test
@@ -338,5 +332,46 @@ public class TransactionServiceTest {
         });
 
         Mockito.verify(transactionRepository, Mockito.never()).save(any(Transaction.class));
+    }
+
+    @Test
+    void financeSummary_shouldReturnCorrectBalance_whenUsed() {
+        Mockito.when(transactionRepository.sumAmountByType(INCOME)).thenReturn(new BigDecimal("127.75"));
+        Mockito.when(transactionRepository.sumAmountByType(EXPENSE)).thenReturn(new BigDecimal("40.25"));
+
+        SummaryResponse summary = transactionService.financeSummary();
+
+        Assertions.assertEquals(new BigDecimal("127.75"), summary.getTotalIncome());
+        Assertions.assertEquals(new BigDecimal("40.25"), summary.getTotalExpense());
+        Assertions.assertEquals(new BigDecimal("87.50"), summary.getBalance());
+
+        Mockito.verify(transactionRepository, Mockito.times(2)).sumAmountByType(any());
+        Mockito.verify(transactionRepository).sumAmountByType(INCOME);
+        Mockito.verify(transactionRepository).sumAmountByType(EXPENSE);
+    }
+
+    @Test
+    void financeSummary_shouldReturnZeros_whenBothSumsAreNull() {
+
+        Mockito.when(transactionRepository.sumAmountByType(INCOME)).thenReturn(null);
+        Mockito.when(transactionRepository.sumAmountByType(EXPENSE)).thenReturn(null);
+
+        SummaryResponse sum = transactionService.financeSummary();
+
+        Assertions.assertEquals(BigDecimal.ZERO, sum.getTotalIncome());
+        Assertions.assertEquals(BigDecimal.ZERO, sum.getTotalExpense());
+        Assertions.assertEquals(BigDecimal.ZERO, sum.getBalance());
+    }
+
+    @Test
+    void financeSummary_shouldReturnCorrectBalance_whenEXPENSEisNull() {
+        Mockito.when(transactionRepository.sumAmountByType(INCOME)).thenReturn(new BigDecimal("50.00"));
+        Mockito.when(transactionRepository.sumAmountByType(EXPENSE)).thenReturn(null);
+
+        SummaryResponse sum = transactionService.financeSummary();
+
+        Assertions.assertEquals(new BigDecimal("50.00"), sum.getTotalIncome());
+        Assertions.assertEquals(BigDecimal.ZERO, sum.getTotalExpense());
+        Assertions.assertEquals(new BigDecimal("50.00"), sum.getBalance());
     }
 }
