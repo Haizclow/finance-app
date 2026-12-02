@@ -141,3 +141,7 @@ Added a GitHub Actions workflow that runs `./mvnw -B test` for pull requests tar
 
 ### 2026-11-18 – 2026-11-23 — Mentoring: reviewing the first service-test PRs
 No Finance Tracker feature code changes from me. Reviewed the second developer's tests for `CategoryService.update` and `TransactionService.update`. On the category PR, caught that `setId` no longer exists after ticket 24 and suggested `ReflectionTestUtils.setField`; also asked for the test to verify which category details were passed to `save`, not only that some category was saved. The PR was revised and approved. On the transaction update PR, discussed the tests in a call, requested changes, then reviewed the revised success and not-found cases and approved the PR. This was a useful shift from checking whether tests pass to checking whether they protect the promises the service makes.
+
+### 2026-11-30 – 2026-12-02 — Unit tests for TransactionService.financeSummary (completed)
+`test: cover TransactionService.financeSummary`
+Added unit tests for the summary response: verified income and expense totals, balance calculation, and repository calls with both transaction types. Covered null aggregate results when both totals are missing and when only the expense total is missing. Used BigDecimal values created from strings to keep decimal values and scales predictable in assertions. Temporarily introduced an error in the summary calculation to confirm the tests catch it, then restored the code. Ran the TransactionService test class and the full test suite. No production code changes.
