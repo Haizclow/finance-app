@@ -9,12 +9,15 @@ import com.financetracker.finance_tracker.entity.TransactionType;
 import com.financetracker.finance_tracker.exception.ResourceNotFoundException;
 import com.financetracker.finance_tracker.repository.CategoryRepository;
 import com.financetracker.finance_tracker.repository.TransactionRepository;
+import com.financetracker.finance_tracker.repository.specification.TransactionSpecifications;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Service
 @RequiredArgsConstructor
@@ -41,16 +44,26 @@ public class TransactionService {
             (
                     Pageable pageable,
                     TransactionType type,
-                    Long categoryId
+                    Long categoryId,
+                    LocalDate from,
+                    LocalDate to
+
             ) {
-        if ((type != null) && (categoryId != null)) {
-            return transactionRepository.findByTypeAndCategoryId(type, categoryId, pageable).map(this::toResponse);
-        } else if (type != null) {
-            return transactionRepository.findByType(type, pageable).map(this::toResponse);
-        } else if (categoryId != null) {
-            return transactionRepository.findByCategoryId(categoryId, pageable).map(this::toResponse);
-        } else return transactionRepository.findAll(pageable).map(this::toResponse);
+        Specification<Transaction> spec = Specification.unrestricted();
+
+        if (type != null) {
+            spec = spec.and(TransactionSpecifications.hasType(type));
+        } if (categoryId != null) {
+            spec = spec.and(TransactionSpecifications.hasCategoryId(categoryId));
+        } if (from != null) {
+            spec = spec.and(TransactionSpecifications.dateFrom(from));
+        } if (to != null) {
+            spec = spec.and(TransactionSpecifications.dateTo(to));
+        }
+
+        return transactionRepository.findAll(spec, pageable).map(this::toResponse);
     }
+
 
     public TransactionResponse getById(Long id) {
         return toResponse(findTransactionOrThrow(id));
