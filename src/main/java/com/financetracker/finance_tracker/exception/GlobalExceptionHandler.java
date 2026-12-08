@@ -29,4 +29,10 @@ public class GlobalExceptionHandler {
                 .toList();
         return ResponseEntity.status(400).body(errors);
     }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ResponseEntity<String> handleBadRequest (InvalidDateRangeException ex) {
+        return ResponseEntity.status(400).body(ex.getMessage());
+    }
+
 }
