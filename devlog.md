@@ -145,3 +145,7 @@ No Finance Tracker feature code changes from me. Reviewed the second developer's
 ### 2026-11-30 – 2026-12-02 — Unit tests for TransactionService.financeSummary (completed)
 `test: cover TransactionService.financeSummary`
 Added unit tests for the summary response: verified income and expense totals, balance calculation, and repository calls with both transaction types. Covered null aggregate results when both totals are missing and when only the expense total is missing. Used BigDecimal values created from strings to keep decimal values and scales predictable in assertions. Temporarily introduced an error in the summary calculation to confirm the tests catch it, then restored the code. Ran the TransactionService test class and the full test suite. No production code changes.
+
+### 2026-12-07 – 2026-12-10 — Transaction date-range filtering (completed)
+`feat: filter transactions by date range`
+Added optional `from` and `to` ISO date parameters to GET /api/transaction. Built reusable Spring Data JPA Specifications for transaction type, category id, and inclusive date bounds, then combined only the supplied filters in one pageable repository query. An inverted date range returns 400 through InvalidDateRangeException. Verified the date boundaries, combined filters, pagination, and invalid-range response manually in Postman. Changed the host PostgreSQL port mapping to 5433 because a local PostgreSQL server was already using 5432; the app container still connects to the database at db:5432.
